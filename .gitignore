@@ -1,7 +1,16 @@
-# Terraform
-.terraform/
+### IntelliJ IDEA ###
+.idea/
+*.iml
+*.iws
+*.ipr
+
+### Maven ###
+**/target/
+dependency-reduced-pom.xml
+
+### Terraform ###
+**/.terraform/
 *.tfstate
 *.tfstate.*
 *.tfvars
 *.tfplan
-crash.log
