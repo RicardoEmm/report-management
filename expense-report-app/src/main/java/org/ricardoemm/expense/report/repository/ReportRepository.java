@@ -2,6 +2,7 @@ package org.ricardoemm.expense.report.repository;
 
 import org.ricardoemm.expense.report.model.Expense;
 import org.ricardoemm.expense.report.model.Report;
+import org.ricardoemm.expense.report.model.ReportSummary;
 import org.ricardoemm.expense.report.model.ReportWithExpenses;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -63,6 +64,18 @@ public class ReportRepository {
         return Optional.of(new ReportWithExpenses(report, expenses));
     }
 
+    public List<ReportSummary> findByMonth(String month) {
+        return client.queryPaginator(q -> q.tableName(TABLE_NAME)
+                .indexName("GSI1")
+                .keyConditionExpression("GSI1PK = :pk")
+                .expressionAttributeValues(Map.of(":pk", text("MONTH#" + month)))
+                .scanIndexForward(false))
+                .items()
+                .stream()
+                .map(ReportRepository::toSummary)
+                .toList();
+    }
+
     private AttributeValue text(String value) {
         return AttributeValue.fromS(value);
     }
@@ -93,6 +106,18 @@ public class ReportRepository {
                 i.get("category").s(),
                 new BigDecimal(i.get("amount").n())
 
+        );
+    }
+
+    private static ReportSummary toSummary(Map<String, AttributeValue> i) {
+        return new ReportSummary(
+                i.get("reportId").s(),
+                i.get("title").s(),
+                i.get("month").s(),
+                new BigDecimal(i.get("total").n()),
+                Integer.parseInt(i.get("expenseNum").n()),
+                i.containsKey("fileKey"),
+                i.get("createdAt").s()
         );
     }
 }

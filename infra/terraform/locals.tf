@@ -26,5 +26,11 @@ locals {
       handler     = "${local.pkg}.GetReportHandler"
       environment = local.table_env
     }
+    ListReportsHandler = {
+      method      = "GET",
+      path        = "/reports",
+      handler     = "${local.pkg}.ListReportsHandler"
+      environment = local.table_env
+    }
   }
 }
