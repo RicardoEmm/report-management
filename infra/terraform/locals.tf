@@ -4,11 +4,21 @@ locals {
   jar = "${path.module}/../../expense-report-app/target/report.jar"
   pkg = "org.ricardoemm.expense.report.handler"
 
+  table_env = {
+    TABLE_NAME = aws_dynamodb_table.reports.name
+  }
+
   lambdas = {
     HealthHandler = {
       method  = "GET",
       path    = "/health"
       handler = "${local.pkg}.HealthHandler"
+    },
+    CreateReportHandler = {
+      method      = "POST",
+      path        = "/reports",
+      handler     = "${local.pkg}.CreateReportHandler"
+      environment = local.table_env
     }
   }
 }
