@@ -2,6 +2,7 @@ package org.ricardoemm.expense.report.service;
 
 import org.ricardoemm.expense.report.dto.CreateExpenseRequest;
 import org.ricardoemm.expense.report.dto.ErrorResponse;
+import org.ricardoemm.expense.report.exception.NotFoundException;
 import org.ricardoemm.expense.report.exception.ValidationException;
 import org.ricardoemm.expense.report.model.Expense;
 import org.ricardoemm.expense.report.repository.ExpenseRepository;
@@ -34,6 +35,21 @@ public class ExpenseService {
                 request.amount()
         );
         repository.create(reportId, expense);
+        return expense;
+    }
+
+    public Expense update(String reportId, String expenseId, CreateExpenseRequest request) {
+        validate(request);
+        BigDecimal oldAmount = repository.findAmount(reportId, expenseId)
+                .orElseThrow(() -> new NotFoundException("expense not found"));
+        Expense expense = new Expense(
+                expenseId,
+                request.date(),
+                request.description().trim(),
+                request.category(),
+                request.amount()
+        );
+        repository.update(reportId, expense, oldAmount);
         return expense;
     }
 
