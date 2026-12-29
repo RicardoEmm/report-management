@@ -2,16 +2,21 @@ package org.ricardoemm.expense.report.repository;
 
 import org.ricardoemm.expense.report.dto.ErrorResponse;
 import org.ricardoemm.expense.report.exception.ConflictException;
+import org.ricardoemm.expense.report.exception.NotFoundException;
 import org.ricardoemm.expense.report.exception.ValidationException;
 import org.ricardoemm.expense.report.model.Expense;
+import org.ricardoemm.expense.report.util.DateFormatter;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.*;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class ExpenseRepository {
 
@@ -68,6 +73,64 @@ public class ExpenseRepository {
         }
     }
 
+    public Optional<BigDecimal> findAmount(String reportId, String expenseId) {
+        var response = client.getItem(g -> g.tableName(TABLE_NAME)
+                .key(expenseKey(reportId, expenseId))
+                .consistentRead(true));
+
+        if (!response.hasItem() || response.item().isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new BigDecimal(response.item().get("amount").n()));
+    }
+
+    public void update(String reportId, Expense e, BigDecimal oldAmount) {
+        String month = e.date().substring(0, 7);
+        String pk = "REPORT#" + reportId;
+
+        Map<String, AttributeValue> item = new HashMap<>(expenseKey(reportId, e.expenseId()));
+        item.put("entity", text("EXPENSE"));
+        item.put("expenseId", text(e.expenseId()));
+        item.put("date", text(e.date()));
+        item.put("description", text(e.description()));
+        item.put("category", text(e.category()));
+        item.put("amount", number(e.amount().toPlainString()));
+
+        TransactWriteItem putExpense = TransactWriteItem.builder()
+                .put(p -> p.tableName(TABLE_NAME)
+                        .item(item)
+                        .conditionExpression("#amount = :old")
+                        .expressionAttributeNames(Map.of("#amount", "amount"))
+                        .expressionAttributeValues(Map.of(":old", number(oldAmount.toPlainString())))
+                        .returnValuesOnConditionCheckFailure(
+                                ReturnValuesOnConditionCheckFailure.ALL_OLD))
+                .build();
+
+        TransactWriteItem updateReport = TransactWriteItem.builder()
+                .update(u -> u.tableName(TABLE_NAME)
+                        .key(Map.of("PK", text(pk), "SK", text("META")))
+                        .updateExpression("SET updatedAt = :now "
+                                + "ADD #total :diff, #version :one REMOVE fileKey")
+                        .conditionExpression("attribute_exists(PK) AND #month = :month")
+                        .expressionAttributeNames(Map.of(
+                                "#total", "total",
+                                "#month", "month",
+                                "#version", "version"))
+                        .expressionAttributeValues(Map.of(
+                                ":now", text(DateFormatter.DATE.format(Instant.now())),
+                                ":diff", number(e.amount().subtract(oldAmount).toPlainString()),
+                                ":one", number("1"),
+                                ":month", text(month)))
+                        .returnValuesOnConditionCheckFailure(
+                                ReturnValuesOnConditionCheckFailure.ALL_OLD))
+                .build();
+        try {
+            client.transactWriteItems(t -> t.transactItems(putExpense, updateReport));
+        } catch (TransactionCanceledException ex) {
+            throw translateUpdate(ex.cancellationReasons(), month);
+        }
+    }
+
     private RuntimeException translate(CancellationReason reason, String month) {
         if (!"ConditionalCheckFailed".equals(reason.code())) {
             return new ConflictException("couldn't store, try again");
@@ -81,6 +144,28 @@ public class ExpenseRepository {
             );
         }
         return new ConflictException("the report already have 100 expenses");
+    }
+
+    private RuntimeException translateUpdate(List<CancellationReason> reasons, String month) {
+        CancellationReason report = reasons.get(1);
+        if ("ConditionalCheckFailed".equals(report.code())) {
+            if (!report.hasItem() || report.item().isEmpty()) {
+                return new NotFoundException("report not exists");
+            }
+            if (!report.item().get("month").s().equals(month)) {
+                return new ValidationException(
+                        List.of(new ErrorResponse.Detail("date", "Must fall within the report month"))
+                );
+            }
+        }
+        return new ConflictException("the report already have 100 expenses");
+    }
+
+    private static Map<String, AttributeValue> expenseKey(String reportId, String expenseId) {
+        return Map.of(
+                "PK", text("REPORT#" + reportId),
+                "SK", text("EXPENSE#" + expenseId)
+        );
     }
 
     private static AttributeValue text(String value) {

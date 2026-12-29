@@ -37,6 +37,12 @@ locals {
       path        = "/reports/{id}/expenses",
       handler     = "${local.pkg}.CreateExpenseHandler"
       environment = local.table_env
+    },
+    UpdateExpenseHandler = {
+      method      = "PUT",
+      path        = "/reports/{id}/expenses/{expenseId}",
+      handler     = "${local.pkg}.UpdateExpenseHandler"
+      environment = local.table_env
     }
   }
 }
