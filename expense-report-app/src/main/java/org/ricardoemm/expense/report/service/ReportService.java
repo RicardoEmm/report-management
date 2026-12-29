@@ -2,8 +2,10 @@ package org.ricardoemm.expense.report.service;
 
 import org.ricardoemm.expense.report.dto.CreateReportRequest;
 import org.ricardoemm.expense.report.dto.ErrorResponse;
+import org.ricardoemm.expense.report.exception.NotFoundException;
 import org.ricardoemm.expense.report.exception.ValidationException;
 import org.ricardoemm.expense.report.model.Report;
+import org.ricardoemm.expense.report.model.ReportWithExpenses;
 import org.ricardoemm.expense.report.repository.ReportRepository;
 import org.ricardoemm.expense.report.util.DateFormatter;
 
@@ -36,6 +38,11 @@ public class ReportService {
         );
         repository.create(report);
         return report;
+    }
+
+    public ReportWithExpenses getById(String reportId) {
+        return repository.search(reportId)
+                .orElseThrow(() -> new NotFoundException("Report not found"));
     }
 
     private void validate(CreateReportRequest request) {

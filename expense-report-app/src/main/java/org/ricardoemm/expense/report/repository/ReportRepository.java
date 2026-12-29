@@ -1,12 +1,14 @@
 package org.ricardoemm.expense.report.repository;
 
+import org.ricardoemm.expense.report.model.Expense;
 import org.ricardoemm.expense.report.model.Report;
+import org.ricardoemm.expense.report.model.ReportWithExpenses;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.math.BigDecimal;
+import java.util.*;
 
 public class ReportRepository {
 
@@ -37,11 +39,60 @@ public class ReportRepository {
         );
     }
 
+    public Optional<ReportWithExpenses> search(String reportId) {
+        Report report = null;
+        List<Expense> expenses = new ArrayList<>();
+
+        var items = client.queryPaginator(q -> q.tableName(TABLE_NAME)
+                .keyConditionExpression("PK = :pk")
+                .expressionAttributeValues(Map.of(":pk", text("REPORT#" + reportId)))
+                .consistentRead(true))
+                .items();
+
+        for (Map<String, AttributeValue> item : items) {
+            if (item.get("SK").s().equals("META")) {
+                report = toReport(item);
+            } else {
+                expenses.add(toExpense(item));
+            }
+        }
+        if (report == null) {
+            return Optional.empty();
+        }
+        expenses.sort(Comparator.comparing(Expense::date));
+        return Optional.of(new ReportWithExpenses(report, expenses));
+    }
+
     private AttributeValue text(String value) {
         return AttributeValue.fromS(value);
     }
 
     private AttributeValue number(String value) {
         return AttributeValue.fromN(value);
+    }
+
+    private static Report toReport(Map<String, AttributeValue> i) {
+        String fileKey = i.containsKey("fileKey") ? i.get("fileKey").s() : null;
+        return new Report(
+                i.get("reportId").s(),
+                i.get("title").s(),
+                i.get("month").s(),
+                new BigDecimal(i.get("total").n()),
+                Integer.parseInt(i.get("expenseNum").n()),
+                fileKey,
+                i.get("createdAt").s(),
+                i.get("updatedAt").s()
+        );
+    }
+
+    private static Expense toExpense(Map<String, AttributeValue> i) {
+        return new Expense(
+                i.get("expenseId").s(),
+                i.get("date").s(),
+                i.get("description").s(),
+                i.get("category").s(),
+                new BigDecimal(i.get("amount").n())
+
+        );
     }
 }

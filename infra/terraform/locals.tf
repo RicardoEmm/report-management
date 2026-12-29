@@ -19,6 +19,12 @@ locals {
       path        = "/reports",
       handler     = "${local.pkg}.CreateReportHandler"
       environment = local.table_env
+    },
+    GetReportHandler = {
+      method      = "GET",
+      path        = "/reports/{id}",
+      handler     = "${local.pkg}.GetReportHandler"
+      environment = local.table_env
     }
   }
 }
