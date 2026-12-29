@@ -5,6 +5,7 @@ import org.ricardoemm.expense.report.dto.ErrorResponse;
 import org.ricardoemm.expense.report.exception.NotFoundException;
 import org.ricardoemm.expense.report.exception.ValidationException;
 import org.ricardoemm.expense.report.model.Report;
+import org.ricardoemm.expense.report.model.ReportSummary;
 import org.ricardoemm.expense.report.model.ReportWithExpenses;
 import org.ricardoemm.expense.report.repository.ReportRepository;
 import org.ricardoemm.expense.report.util.DateFormatter;
@@ -43,6 +44,15 @@ public class ReportService {
     public ReportWithExpenses getById(String reportId) {
         return repository.search(reportId)
                 .orElseThrow(() -> new NotFoundException("Report not found"));
+    }
+
+    public List<ReportSummary> listByMonth(String month) {
+        if (month == null || !month.matches("\\d{4}-(0[1-9]|1[0-2])")) {
+            throw new ValidationException(
+                    List.of(new ErrorResponse.Detail("month", "must use the YYYY-MM format"))
+            );
+        }
+        return repository.findByMonth(month);
     }
 
     private void validate(CreateReportRequest request) {
