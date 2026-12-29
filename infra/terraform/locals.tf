@@ -43,6 +43,12 @@ locals {
       path        = "/reports/{id}/expenses/{expenseId}",
       handler     = "${local.pkg}.UpdateExpenseHandler"
       environment = local.table_env
+    },
+    DeleteExpenseHandler = {
+      method      = "DELETE",
+      path        = "/reports/{id}/expenses/{expenseId}",
+      handler     = "${local.pkg}.DeleteExpenseHandler"
+      environment = local.table_env
     }
   }
 }

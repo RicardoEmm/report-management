@@ -131,6 +131,43 @@ public class ExpenseRepository {
         }
     }
 
+    public void delete(String reportId, String expenseId, BigDecimal amount) {
+        String pk = "REPORT#" + reportId;
+
+        TransactWriteItem deleteExpense = TransactWriteItem.builder()
+                .delete(d -> d.tableName(TABLE_NAME)
+                        .key(expenseKey(reportId, expenseId))
+                        .conditionExpression("#amount = :old")
+                        .expressionAttributeNames(Map.of("#amount", "amount"))
+                        .expressionAttributeValues(Map.of(
+                                ":old", number(amount.toPlainString())
+                        )))
+                .build();
+
+        TransactWriteItem updateReport = TransactWriteItem.builder()
+                .update(u -> u.tableName(TABLE_NAME)
+                        .key(Map.of("PK", text(pk), "SK", text("META")))
+                        .updateExpression("SET updatedAt = :now "
+                                + "ADD #total :diff, expenseNum :minusOne, #version :one "
+                                + "REMOVE fileKey")
+                        .conditionExpression("attribute_exists(PK)")
+                        .expressionAttributeNames(Map.of(
+                                "#total", "total",
+                                "#version", "version"))
+                        .expressionAttributeValues(Map.of(
+                                ":now", text(DateFormatter.DATE.format(Instant.now())),
+                                ":diff", number(amount.negate().toPlainString()),
+                                ":minusOne", number("-1"),
+                                ":one", number("1"))))
+                .build();
+
+        try {
+            client.transactWriteItems(t -> t.transactItems(deleteExpense, updateReport));
+        } catch (TransactionCanceledException ex) {
+            throw new ConflictException("amount change, try again");
+        }
+    }
+
     private RuntimeException translate(CancellationReason reason, String month) {
         if (!"ConditionalCheckFailed".equals(reason.code())) {
             return new ConflictException("couldn't store, try again");

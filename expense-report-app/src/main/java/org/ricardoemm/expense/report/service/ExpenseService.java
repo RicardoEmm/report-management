@@ -53,6 +53,12 @@ public class ExpenseService {
         return expense;
     }
 
+    public void delete(String reportId, String expenseId) {
+        BigDecimal amount = repository.findAmount(reportId, expenseId)
+                .orElseThrow(() -> new NotFoundException("expense not found"));
+        repository.delete(reportId, expenseId, amount);
+    }
+
     private void validate(CreateExpenseRequest r) {
         List<ErrorResponse.Detail> errorDetails = new ArrayList<>();
         if (!isDate(r.date())) {
