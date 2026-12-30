@@ -13,13 +13,14 @@ import org.ricardoemm.expense.report.repository.ExpenseRepository;
 import org.ricardoemm.expense.report.repository.ReportRepository;
 import org.ricardoemm.expense.report.service.ExpenseService;
 import org.ricardoemm.expense.report.service.ReportService;
+import org.ricardoemm.expense.report.storage.FileStorage;
 import org.ricardoemm.expense.report.util.Http;
 
 import java.util.List;
 
 public class UpdateReportHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-    private final ReportService service = new ReportService(new ReportRepository());
+    private final ReportService service = new ReportService(new ReportRepository(), new FileStorage());
     private static final int CODE_BAD_REQ = 400;
     private static final String INVALID_JSON = "INVALID_JSON";
     @Override

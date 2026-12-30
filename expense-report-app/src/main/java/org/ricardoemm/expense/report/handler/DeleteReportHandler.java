@@ -7,13 +7,14 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import org.ricardoemm.expense.report.exception.NotFoundException;
 import org.ricardoemm.expense.report.repository.ReportRepository;
 import org.ricardoemm.expense.report.service.ReportService;
+import org.ricardoemm.expense.report.storage.FileStorage;
 import org.ricardoemm.expense.report.util.Http;
 
 import java.util.List;
 
 public class DeleteReportHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-    private final ReportService service = new ReportService(new ReportRepository());
+    private final ReportService service = new ReportService(new ReportRepository(), new FileStorage());
 
     @Override
     public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {

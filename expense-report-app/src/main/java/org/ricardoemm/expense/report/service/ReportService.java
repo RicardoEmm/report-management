@@ -2,6 +2,7 @@ package org.ricardoemm.expense.report.service;
 
 import org.ricardoemm.expense.report.dto.CreateReportRequest;
 import org.ricardoemm.expense.report.dto.ErrorResponse;
+import org.ricardoemm.expense.report.dto.FileResponse;
 import org.ricardoemm.expense.report.dto.UpdateReportRequest;
 import org.ricardoemm.expense.report.exception.NotFoundException;
 import org.ricardoemm.expense.report.exception.ValidationException;
@@ -9,9 +10,11 @@ import org.ricardoemm.expense.report.model.Report;
 import org.ricardoemm.expense.report.model.ReportSummary;
 import org.ricardoemm.expense.report.model.ReportWithExpenses;
 import org.ricardoemm.expense.report.repository.ReportRepository;
+import org.ricardoemm.expense.report.storage.FileStorage;
+import org.ricardoemm.expense.report.util.Csv;
 import org.ricardoemm.expense.report.util.DateFormatter;
-import software.amazon.awssdk.services.dynamodb.model.Update;
 
+import java.io.File;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,9 +24,20 @@ import java.util.UUID;
 public class ReportService {
 
     private final ReportRepository repository;
+    private final FileStorage storage;
 
-    public ReportService(ReportRepository repository) {
+    public ReportService(ReportRepository repository, FileStorage storage) {
         this.repository = repository;
+        this.storage = storage;
+    }
+
+    public FileResponse generate(String reportId) {
+        ReportWithExpenses data = repository.search(reportId)
+                .orElseThrow(() -> new NotFoundException("report not found"));
+        String key = FileStorage.keyFor(reportId);
+        storage.upload(key, Csv.from(data.expenses()));
+        repository.saveFileKey(reportId, key, data.report().updatedAt());
+        return new FileResponse(reportId, key);
     }
 
     public Report create(CreateReportRequest request) {
@@ -66,7 +80,10 @@ public class ReportService {
         return repository.update(reportId, title.trim());
     }
 
-    public void delete(String reportId) { repository.delete(reportId); }
+    public void delete(String reportId) {
+        storage.delete(FileStorage.keyFor(reportId));
+        repository.delete(reportId);
+    }
 
     private void validate(CreateReportRequest request) {
         List<ErrorResponse.Detail> errorDetails = new ArrayList<>();

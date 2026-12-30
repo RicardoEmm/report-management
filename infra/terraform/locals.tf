@@ -8,6 +8,10 @@ locals {
     TABLE_NAME = aws_dynamodb_table.reports.name
   }
 
+  file_env = merge(local.table_env, {
+    BUCKET_NAME = aws_s3_bucket.reports.bucket
+  })
+
   lambdas = {
     HealthHandler = {
       method  = "GET",
@@ -19,6 +23,12 @@ locals {
       path        = "/reports",
       handler     = "${local.pkg}.CreateReportHandler"
       environment = local.table_env
+    },
+    GenerateFileHandler = {
+      method      = "POST",
+      path        = "/reports/{id}/file",
+      handler     = "${local.pkg}.GenerateFileHandler"
+      environment = local.file_env
     },
     GetReportHandler = {
       method      = "GET",
@@ -42,7 +52,7 @@ locals {
       method      = "DELETE",
       path        = "/reports/{id}",
       handler     = "${local.pkg}.DeleteReportHandler"
-      environment = local.table_env
+      environment = local.file_env
     },
     CreateExpenseHandler = {
       method      = "POST",

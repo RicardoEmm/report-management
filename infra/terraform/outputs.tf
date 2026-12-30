@@ -22,3 +22,7 @@ output "endpoint_urls" {
     }
   ]
 }
+
+output "bucket" {
+  value = aws_s3_bucket.reports.bucket
+}
