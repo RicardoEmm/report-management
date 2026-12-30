@@ -6,6 +6,7 @@ import org.ricardoemm.expense.report.model.Expense;
 import org.ricardoemm.expense.report.model.Report;
 import org.ricardoemm.expense.report.model.ReportSummary;
 import org.ricardoemm.expense.report.model.ReportWithExpenses;
+import org.ricardoemm.expense.report.util.Csv;
 import org.ricardoemm.expense.report.util.DateFormatter;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -14,6 +15,7 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.WriteRequest;
 
+import javax.swing.text.TabableView;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
@@ -148,6 +150,20 @@ public class ReportRepository {
             }
         }
         throw new IllegalStateException("cannot delete all expenses");
+    }
+
+    public void saveFileKey(String reportId, String fileKey, String readUpdatedAt) {
+        try {
+            client.updateItem(u -> u.tableName(TABLE_NAME)
+                     .key(Map.of("PK", text("REPORT#" + reportId), "SK", text("META")))
+                    .updateExpression("SET fileKey = :key")
+                    .conditionExpression("updatedAt = :read")
+                    .expressionAttributeValues(Map.of(
+                            ":key", text(fileKey),
+                            ":read", text(readUpdatedAt))));
+        } catch (ConditionalCheckFailedException e) {
+            throw new ConflictException("report change, generate the file again");
+        }
     }
 
     private AttributeValue text(String value) {

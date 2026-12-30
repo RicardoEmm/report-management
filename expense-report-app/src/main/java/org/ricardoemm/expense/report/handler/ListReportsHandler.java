@@ -8,6 +8,7 @@ import org.ricardoemm.expense.report.dto.ListReportsResponse;
 import org.ricardoemm.expense.report.exception.ValidationException;
 import org.ricardoemm.expense.report.repository.ReportRepository;
 import org.ricardoemm.expense.report.service.ReportService;
+import org.ricardoemm.expense.report.storage.FileStorage;
 import org.ricardoemm.expense.report.util.Http;
 
 import java.util.List;
@@ -15,7 +16,7 @@ import java.util.Map;
 
 public class ListReportsHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-    private final ReportService service = new ReportService(new ReportRepository());
+    private final ReportService service = new ReportService(new ReportRepository(), new FileStorage());
     @Override
     public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
         String requestId = event.getRequestContext().getRequestId();
