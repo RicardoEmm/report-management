@@ -32,6 +32,12 @@ locals {
       handler     = "${local.pkg}.ListReportsHandler"
       environment = local.table_env
     },
+    UpdateReportHandler = {
+      method      = "PUT",
+      path        = "/reports/{id}",
+      handler     = "${local.pkg}.UpdateReportHandler"
+      environment = local.table_env
+    }
     CreateExpenseHandler = {
       method      = "POST",
       path        = "/reports/{id}/expenses",
