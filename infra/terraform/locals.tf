@@ -37,7 +37,13 @@ locals {
       path        = "/reports/{id}",
       handler     = "${local.pkg}.UpdateReportHandler"
       environment = local.table_env
-    }
+    },
+    DeleteReportHandler = {
+      method      = "DELETE",
+      path        = "/reports/{id}",
+      handler     = "${local.pkg}.DeleteReportHandler"
+      environment = local.table_env
+    },
     CreateExpenseHandler = {
       method      = "POST",
       path        = "/reports/{id}/expenses",

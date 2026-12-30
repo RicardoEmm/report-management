@@ -12,6 +12,7 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
+import software.amazon.awssdk.services.dynamodb.model.WriteRequest;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -98,6 +99,55 @@ public class ReportRepository {
         } catch (ConditionalCheckFailedException e) {
             throw new NotFoundException("report not found");
         }
+    }
+
+    public void delete(String reportId) {
+        String pk = "REPORT#" + reportId;
+
+        try {
+            client.deleteItem(d -> d.tableName(TABLE_NAME)
+                    .key(Map.of("PK", text(pk), "SK", text("META")))
+                    .conditionExpression("attribute_exists(PK)"));
+        } catch (ConditionalCheckFailedException e) {
+            throw new NotFoundException("report not found");
+        }
+
+        List<WriteRequest> deletes = client.queryPaginator(q -> q.tableName(TABLE_NAME)
+                .keyConditionExpression("PK = :pk")
+                .expressionAttributeValues(Map.of(":pk", text(pk)))
+                .projectionExpression("PK, SK")
+                .consistentRead(true))
+                .items()
+                .stream()
+                .map(key -> WriteRequest.builder()
+                        .deleteRequest(r -> r.key(key))
+                        .build())
+                .toList();
+
+        for (int i = 0; i < deletes.size(); i+= 25) {
+            deleteBatch(deletes.subList(i, Math.min(i + 25, deletes.size())));
+        }
+    }
+
+    private void deleteBatch(List<WriteRequest> batch) {
+        List<WriteRequest> pending = batch;
+
+        for (int attempt = 1; attempt <= 5; attempt++) {
+            var requests = Map.of(TABLE_NAME, pending);
+            pending = client.batchWriteItem(b -> b.requestItems(requests))
+                    .unprocessedItems()
+                    .getOrDefault(TABLE_NAME, List.of());
+            if (pending.isEmpty()) {
+                return;
+            }
+            try {
+                Thread.sleep(100L * attempt);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        throw new IllegalStateException("cannot delete all expenses");
     }
 
     private AttributeValue text(String value) {
