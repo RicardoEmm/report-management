@@ -1,14 +1,20 @@
 package org.ricardoemm.expense.report.repository;
 
+import org.ricardoemm.expense.report.exception.ConflictException;
+import org.ricardoemm.expense.report.exception.NotFoundException;
 import org.ricardoemm.expense.report.model.Expense;
 import org.ricardoemm.expense.report.model.Report;
 import org.ricardoemm.expense.report.model.ReportSummary;
 import org.ricardoemm.expense.report.model.ReportWithExpenses;
+import org.ricardoemm.expense.report.util.DateFormatter;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedException;
+import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.*;
 
 public class ReportRepository {
@@ -74,6 +80,24 @@ public class ReportRepository {
                 .stream()
                 .map(ReportRepository::toSummary)
                 .toList();
+    }
+
+    public Report update(String reportId, String title) {
+        try {
+            var response = client.updateItem(u -> u.tableName(TABLE_NAME)
+                    .key(Map.of("PK", text("REPORT#" + reportId), "SK", text("META")))
+                    .updateExpression("SET title = :title, updatedAt = :now ADD #version :one")
+                    .conditionExpression("attribute_exists(PK)")
+                    .expressionAttributeNames(Map.of("#version", "version"))
+                    .expressionAttributeValues(Map.of(
+                            ":title", text(title),
+                            ":now", text(DateFormatter.DATE.format(Instant.now())),
+                            ":one", number("1")))
+                    .returnValues(ReturnValue.ALL_NEW));
+            return toReport(response.attributes());
+        } catch (ConditionalCheckFailedException e) {
+            throw new NotFoundException("report not found");
+        }
     }
 
     private AttributeValue text(String value) {

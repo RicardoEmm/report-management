@@ -2,6 +2,7 @@ package org.ricardoemm.expense.report.service;
 
 import org.ricardoemm.expense.report.dto.CreateReportRequest;
 import org.ricardoemm.expense.report.dto.ErrorResponse;
+import org.ricardoemm.expense.report.dto.UpdateReportRequest;
 import org.ricardoemm.expense.report.exception.NotFoundException;
 import org.ricardoemm.expense.report.exception.ValidationException;
 import org.ricardoemm.expense.report.model.Report;
@@ -9,6 +10,7 @@ import org.ricardoemm.expense.report.model.ReportSummary;
 import org.ricardoemm.expense.report.model.ReportWithExpenses;
 import org.ricardoemm.expense.report.repository.ReportRepository;
 import org.ricardoemm.expense.report.util.DateFormatter;
+import software.amazon.awssdk.services.dynamodb.model.Update;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -53,6 +55,15 @@ public class ReportService {
             );
         }
         return repository.findByMonth(month);
+    }
+
+    public Report updateTitle(String reportId, UpdateReportRequest request) {
+        String title = request.title();
+        if (title == null || title.isBlank() || title.trim().length() > 100) {
+            throw new ValidationException(
+                    List.of(new ErrorResponse.Detail("title", "must be between 1 to 100 characters")));
+        }
+        return repository.update(reportId, title.trim());
     }
 
     private void validate(CreateReportRequest request) {
