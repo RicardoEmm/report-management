@@ -66,6 +66,8 @@ public class ReportService {
         return repository.update(reportId, title.trim());
     }
 
+    public void delete(String reportId) { repository.delete(reportId); }
+
     private void validate(CreateReportRequest request) {
         List<ErrorResponse.Detail> errorDetails = new ArrayList<>();
         String title = request.title();
