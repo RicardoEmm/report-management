@@ -24,6 +24,12 @@ locals {
       handler     = "${local.pkg}.CreateReportHandler"
       environment = local.table_env
     },
+    DownloadFileHandler = {
+      method      = "GET",
+      path        = "/reports/{id}/file",
+      handler     = "${local.pkg}.DownloadFileHandler"
+      environment = local.file_env
+    },
     GenerateFileHandler = {
       method      = "POST",
       path        = "/reports/{id}/file",
