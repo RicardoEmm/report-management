@@ -6,7 +6,6 @@ import org.ricardoemm.expense.report.model.Expense;
 import org.ricardoemm.expense.report.model.Report;
 import org.ricardoemm.expense.report.model.ReportSummary;
 import org.ricardoemm.expense.report.model.ReportWithExpenses;
-import org.ricardoemm.expense.report.util.Csv;
 import org.ricardoemm.expense.report.util.DateFormatter;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -15,7 +14,6 @@ import software.amazon.awssdk.services.dynamodb.model.ConditionalCheckFailedExce
 import software.amazon.awssdk.services.dynamodb.model.ReturnValue;
 import software.amazon.awssdk.services.dynamodb.model.WriteRequest;
 
-import javax.swing.text.TabableView;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
@@ -83,6 +81,16 @@ public class ReportRepository {
                 .stream()
                 .map(ReportRepository::toSummary)
                 .toList();
+    }
+
+    public Optional<Report> findReport(String reportId) {
+        var response = client.getItem(g -> g.tableName(TABLE_NAME)
+                .key(Map.of("PK", text("REPORT#" + reportId), "SK", text("META")))
+                .consistentRead(true));
+        if (!response.hasItem() || response.item().isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(toReport(response.item()));
     }
 
     public Report update(String reportId, String title) {

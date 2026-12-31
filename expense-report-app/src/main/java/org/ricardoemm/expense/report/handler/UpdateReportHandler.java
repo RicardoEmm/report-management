@@ -5,22 +5,18 @@ import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import org.ricardoemm.expense.report.dto.CreateExpenseRequest;
 import org.ricardoemm.expense.report.dto.UpdateReportRequest;
 import org.ricardoemm.expense.report.exception.ConflictException;
 import org.ricardoemm.expense.report.exception.ValidationException;
-import org.ricardoemm.expense.report.repository.ExpenseRepository;
 import org.ricardoemm.expense.report.repository.ReportRepository;
-import org.ricardoemm.expense.report.service.ExpenseService;
 import org.ricardoemm.expense.report.service.ReportService;
-import org.ricardoemm.expense.report.storage.FileStorage;
 import org.ricardoemm.expense.report.util.Http;
 
 import java.util.List;
 
 public class UpdateReportHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-    private final ReportService service = new ReportService(new ReportRepository(), new FileStorage());
+    private final ReportService service = new ReportService(new ReportRepository());
     private static final int CODE_BAD_REQ = 400;
     private static final String INVALID_JSON = "INVALID_JSON";
     @Override

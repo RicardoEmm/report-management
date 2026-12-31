@@ -14,13 +14,16 @@ import java.util.List;
 
 public class DeleteReportHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
-    private final ReportService service = new ReportService(new ReportRepository(), new FileStorage());
+    private final ReportService service = new ReportService(new ReportRepository());
+    private final FileStorage storage = new FileStorage();
 
     @Override
     public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent event, Context context) {
         String requestId = event.getRequestContext().getRequestId();
         try {
-            service.delete(event.getPathParameters().get("id"));
+            String id = event.getPathParameters().get("id");
+            service.delete(id);
+            storage.delete(FileStorage.keyFor(id));
             return APIGatewayV2HTTPResponse.builder().withStatusCode(204).build();
         } catch (NotFoundException e) {
             return Http.error(404, "NOT_FOUND", e.getMessage(), requestId, List.of());
